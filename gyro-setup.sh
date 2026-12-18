@@ -289,6 +289,8 @@ public final class GyroController {
     private static boolean toggled = false;
     private static double smYaw = 0, smPitch = 0;
     private static float zeroX = 0, zeroY = 0;
+    private static boolean tiltWasFresh = false;
+    private static boolean wasActive = false;
 
     private GyroController() {}
 
@@ -321,6 +323,11 @@ public final class GyroController {
 
         double[] g = GyroReceiver.consumeGyro();
 
+        // Kalibrasi otomatis: saat data kemiringan pertama kali masuk
+        boolean tf = GyroReceiver.tiltFresh();
+        if (tf && !tiltWasFresh) calibrate();
+        tiltWasFresh = tf;
+
         if (mc.player == null || mc.screen != null || !c.enabled) {
             smYaw = smPitch = 0;
             return;
@@ -330,8 +337,12 @@ public final class GyroController {
                 || (c.activation == 2 && toggled);
         if (!active) {
             smYaw = smPitch = 0;
+            wasActive = false;
             return;
         }
+        // Kalibrasi otomatis setiap kali gyro baru diaktifkan (tombol G)
+        if (!wasActive && c.activation != 0) calibrate();
+        wasActive = true;
 
         double yawRate = 0, pitchRate = 0; // derajat/detik, tanda mengikuti Minecraft
 
@@ -1037,8 +1048,4 @@ dependencyResolutionManagement {
 rootProject.name = "GyroSender"
 include(":app")
 GYRO_EOF
-
-echo "Selesai. Proyek ada di folder: $(pwd)"
-echo "Build mod : cd gyro-mod && gradle build"
-echo "Build apk : cd sender-app && gradle assembleDebug"
-echo "Atau push ke GitHub (git init; git add .; git commit; git push) lalu ambil hasil di tab Actions."
+echo "Selesai."
