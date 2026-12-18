@@ -3,7 +3,27 @@ on:
   push:
   workflow_dispatch:
 jobs:
-  build:
+  mod:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash gyro-setup.sh
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.2.0"
+      - run: gradle build
+        working-directory: gyro-project/gyro-mod
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gyro-mod-jar
+          path: |
+            gyro-project/gyro-mod/build/libs/*.jar
+            !gyro-project/gyro-mod/build/libs/*-sources.jar
+  apk:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -15,16 +35,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.14.3"
-      - run: gradle build
-        working-directory: gyro-project/gyro-mod
       - run: gradle assembleDebug
         working-directory: gyro-project/sender-app
-      - uses: actions/upload-artifact@v4
-        with:
-          name: gyro-mod-jar
-          path: |
-            gyro-project/gyro-mod/build/libs/*.jar
-            !gyro-project/gyro-mod/build/libs/*-sources.jar
       - uses: actions/upload-artifact@v4
         with:
           name: gyro-sender-apk
